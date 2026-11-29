@@ -1,0 +1,159 @@
+/* ===========================================================================
+   PLI — JETONS
+   Session A, 29 novembre 2026.
+
+   Source de vérité unique : aucune valeur hexadécimale ni espacement en dur
+   ailleurs dans le projet, sauf `signature.js`, dont l'indépendance est
+   exigée par construction.
+
+   LES VALEURS NE SONT PAS PROPOSÉES ICI, ELLES SONT REPRISES.
+   Le brief et le code s'accordaient déjà sur les cinq couleurs. Les
+   réécrire « à neuf » les aurait fait diverger de `src/module.js` et
+   `src/scene.js`, qui tournent depuis septembre. Chaque jeton porte donc
+   l'endroit d'où il vient.
+
+   Tous les rapports ci-dessous sont MESURÉS (WCAG 2.1, sRGB) et recalculés
+   par `outils/contraste.mjs`, qui sort en erreur si l'un diverge ou si un
+   chiffre écrit ici n'est réclamé par personne.
+   =========================================================================== */
+
+:root {
+
+  /* ── LA PALETTE DU BRIEF ────────────────────────────────────────────────
+     Cinq couleurs, et la cinquième ne sert qu'à l'action.
+
+     L'interface est CLAIRE, la scène est SOMBRE. L'objet est le seul
+     élément lumineux de l'écran — c'est l'inverse de la plupart des
+     configurateurs, qui posent le produit sur du blanc, et c'est ce qui
+     fait qu'on regarde l'objet et pas le fond. */
+
+  --atelier: #151719;   /* fond de la scène 3D — `ATELIER` dans scene.js:41  */
+  --papier:  #F2F1ED;   /* fond de l'interface                              */
+  --acier:   #8A9196;   /* `TABLETTES.acier.couleur` dans module.js         */
+  --chene:   #C89B62;   /* `TABLETTES.chene.couleur` — sert aussi d'accent  */
+  --pli:     #D8452F;   /* `ACIERS.rouge.couleur` — action et sélection     */
+
+  /* ── CE QUE LA MESURE A TROUVÉ ──────────────────────────────────────────
+     Sur la scène sombre, tout tient :
+
+         --papier sur --atelier   15,90:1
+         --chene  sur --atelier    7,12:1
+         --acier  sur --atelier    5,62:1
+
+     Sur l'interface claire, TROIS RÔLES DU BRIEF ÉCHOUENT :
+
+         --acier sur --papier      2,83:1   annoncé « texte secondaire »
+         --chene sur --papier      2,23:1   annoncé « sert aussi d'accent »
+         --pli   sur --papier      3,86:1   sous 4,5, tient le 3:1 des
+                                            composants d'interface
+
+     Ce n'est pas un défaut de la palette : ces trois couleurs ont été
+     choisies pour l'objet, et elles sont justes sur l'objet. Elles ne
+     peuvent simplement pas porter du texte sur fond clair.
+
+     Deux encres en sont dérivées, à TEINTE CONSTANTE — on assombrit vers
+     `--atelier`, on n'ajoute aucune couleur à la direction artistique.
+     C'est la même mécanique que `--accent-fonce` sur le site du studio. */
+
+  --acier-encre: #696F73;   /* 4,51:1 sur --papier — 28 % vers --atelier */
+  --pli-encre:   #C3402D;   /* 4,54:1 sur --papier — 11 % vers --atelier */
+
+  /* ── LES RÔLES, ET SUR QUEL FOND ────────────────────────────────────────
+     Un jeton de couleur ne dit pas où il s'emploie ; un jeton de rôle si.
+     Les deux surfaces du projet ont des encres différentes, et les
+     confondre est la faute la plus facile à commettre ici. */
+
+  --encre:        #151719;   /* texte sur --papier      — 15,90:1 */
+  --encre-douce:  #696F73;   /* secondaire sur --papier —  4,51:1 */
+  --encre-claire: #F2F1ED;   /* texte sur --atelier     — 15,90:1 */
+  --encre-claire-douce: #8A9196;  /* secondaire sur --atelier — 5,62:1 */
+
+  /* `--pli` ne porte jamais de texte sur fond clair : il marque, il entoure,
+     il remplit. Pour un libellé rouge, c'est `--pli-encre`.
+     Et un bouton rempli de `--pli` porte `--papier` à 3,86:1 : au-dessus du
+     3:1 des composants, en dessous du 4,5:1 du texte courant. Il n'est donc
+     employé QUE sur un libellé d'au moins 24 px, ou 18,66 px en gras. */
+  --sur-pli: #F2F1ED;        /* 3,86:1 sur --pli — grand texte uniquement */
+  --sur-chene: #151719;      /* 7,12:1 sur --chene */
+
+  --trait:       #D6D4CE;   /*  1,31:1 sur --papier — filet décoratif.
+                                Ne porte JAMAIS d'information : la couleur
+                                n'est jamais la seule variable porteuse. */
+  --trait-sombre: #2A2E33;  /*  1,32:1 sur --atelier — même règle */
+
+  /* ── LES TROIS FAMILLES ─────────────────────────────────────────────────
+     Trois rôles, trois faces — c'est la norme du §6 de la méthode. Le site
+     du studio en retient deux parce que SON brief le demande ; ici le
+     monospace tabulaire n'est pas un ornement, il compose des dimensions
+     qui changent à chaque clic et qui ne doivent pas danser.
+
+     Space Grotesk (Florian Karsten, OFL) — grotesque à formes techniques.
+     Inter Tight (Rasmus Andersson, OFL) — corps resserré.
+     Space Mono (Colophon, OFL) — chiffres tabulaires. */
+
+  --f-titre:  'Space Grotesk', 'Arial Narrow', 'Helvetica Neue', sans-serif;
+  --f-corps:  'Inter Tight', 'Segoe UI', system-ui, sans-serif;
+  --f-mesure: 'Space Mono', ui-monospace, 'Courier New', monospace;
+
+  /* UNE CONTRAINTE MESUREE, PAS UNE PREFERENCE.
+     Le cmap des trois faces a ete verifie : l'espace fine insecable U+202F
+     MANQUE dans Space Grotesk et dans Space Mono. La typographie francaise
+     la demande devant ; ! et ?.
+
+     Regle : aucune de ces trois ponctuations dans une chaine composee en
+     --f-titre ou en --f-mesure. Si l'une devient necessaire, employer
+     U+00A0, que les trois faces possedent. Voir POLICES.md. */
+
+  /* ── L'ÉCHELLE ──────────────────────────────────────────────────────────
+     Elle est PETITE, et c'est une décision du brief : un configurateur est
+     un outil, pas une affiche. Les bornes basses sont les tailles réelles
+     à 360 px. */
+
+  --t-display:   clamp(2rem, 6vw, 3.4rem);     /* 32 → 34 → 54,4 px */
+  --t-h2:        1.4rem;                        /* 22,4 px */
+  --t-mesure:    clamp(2.4rem, 8vw, 4rem);     /* 38,4 → 38,4 → 64 px */
+  --t-corps:     0.98rem;                       /* 15,68 px */
+  --t-etiquette: 11px;
+
+  --g-display: 700;
+  --g-h2:      600;
+
+  --i-display: 1.02;
+  --i-corps:   1.6;
+  --i-mesure:  1.0;
+
+  --chasse-display:   -0.03em;
+  --chasse-etiquette:  0.16em;
+
+  /* ── ESPACEMENTS ────────────────────────────────────────────────────────
+     Une seule échelle. La gouttière ne descend jamais sous 16 px : c'est la
+     marge latérale exigée à 360. */
+
+  --e-xs: 0.375rem;
+  --e-s:  0.75rem;
+  --e-m:  1.25rem;
+  --e-l:  2.25rem;
+  --e-xl: 3.75rem;
+  --e-section: clamp(3.5rem, 10vw, 7rem);
+
+  --gouttiere: clamp(1rem, 4vw, 2rem);
+  --mesure-ligne: 58ch;    /* longueur de ligne du corps */
+  --tactile: 44px;         /* zone tactile minimale, non négociable */
+
+  --rayon: 2px;            /* un seul rayon, et il est petit. Un arrondi
+                              unique posé partout fait gabarit — mais c'est
+                              l'arrondi UNIQUE qui est le défaut, pas
+                              l'arrondi. Ici le registre est l'atelier :
+                              l'acier plié n'a pas de coins ronds. */
+
+  /* ── MOUVEMENT ──────────────────────────────────────────────────────────
+     Rien ne bouge tant que l'utilisateur n'agit pas. Ces durées sont celles
+     des réponses à un geste, pas d'une mise en scène. */
+
+  --d-pli:      0.40s;   /* le geste central — brief §5 */
+  --d-cascade:  0.05s;   /* décalage entre modules, jamais tous ensemble */
+  --d-inertie:  0.60s;   /* amortissement après relâchement */
+  --d-wipe:     0.45s;
+  --d-courte:   0.18s;   /* réponses d'interface */
+  --sortie: cubic-bezier(0.16, 1, 0.30, 1);
+}
