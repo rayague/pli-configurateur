@@ -48,11 +48,21 @@
  */
 import { spawn } from 'child_process';
 import fs from 'fs';
+const NL = String.fromCharCode(10);
 
 const URL_CIBLE = process.argv[2] || 'http://localhost:5173/';
 const DBG = 9584;
 const RALENTI = Number(process.env.CPU || 4);
 const PASSES = Number(process.env.PASSES || 3);
+/* REGLE 3, CONVERTIE EN REFUS. Elle disait « mesurer trois fois » et restait
+   une consigne : PASSES=2 passait sans un mot. Une regle de protocole qui
+   depend de l'operateur n'est pas une regle, c'est un souhait. */
+if (!Number.isFinite(PASSES) || PASSES < 3) {
+  console.error(NL + '  PASSES vaut ' + process.env.PASSES + '. Le minimum est 3.');
+  console.error('  Une passe se fait deplacer de dix pour cent par un seul hoquet');
+  console.error('  du systeme, et rien ne distingue ce hoquet du code.' + NL);
+  process.exit(1);
+}
 const ECRAN = { l: 390, h: 844 };
 const PLAFOND_MINIMAL = 50;   /* en dessous, c'est le navigateur qu'on mesure */
 
@@ -61,6 +71,29 @@ const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const BINAIRE = process.env.CHROME_PATH || (fs.existsSync(CHROME) ? CHROME : EDGE);
 
 const dodo = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* REGLE 1, DEUXIEME VOLET, CONVERTIE EN REFUS. « Aucune modification de
+   fichier pendant la mesure » etait une consigne que personne ne peut tenir
+   de memoire pendant huit minutes de banc. On prend l'empreinte des sources
+   au depart, on la reprend a l'arrivee, et un relevé fait sur un code qui a
+   bouge n'est pas rapporte : il ne mesure plus rien de precis. */
+import { createHash } from 'node:crypto';
+import path from 'node:path';
+
+function empreinteSources() {
+  const h = createHash('sha256');
+  const racine = path.join(path.dirname(new URL(import.meta.url).pathname.slice(1)), '..');
+  const marcher = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (e.name === 'node_modules' || e.name === 'dist' || e.name === '.git') continue;
+      const q = path.join(d, e.name);
+      if (e.isDirectory()) marcher(q);
+      else if (/\.(js|mjs|css|html|json)$/.test(e.name)) h.update(e.name).update(fs.readFileSync(q));
+    }
+  };
+  try { marcher(racine); } catch (_) { return null; }
+  return h.digest('hex');
+}
 
 /* ── règle 1 ──────────────────────────────────────────────────────────── */
 try {
@@ -71,6 +104,8 @@ try {
     process.exit(1);
   }
 } catch (_) { /* personne : c'est ce qu'on veut */ }
+
+const EMPREINTE_DEPART = empreinteSources();
 
 console.log('');
 console.log('  PLI — BANC DE CADENCE');
@@ -282,6 +317,20 @@ console.log(`  ${Math.max(...prog)} rAF programme(s) en 2,2 s au repos   (attend
   + `   passes : ${prog.join(' · ')}`);
 
 /* ── lecture ──────────────────────────────────────────────────────────── */
+/* REGLE 1, le volet que personne ne peut tenir de memoire pendant huit
+   minutes de banc : le code a-t-il bouge en cours de mesure ? Si oui, les
+   passes ne portent pas toutes sur le meme code, et l ecart entre elles ne
+   distingue plus le hoquet du changement. On refuse de rapporter. */
+if (EMPREINTE_DEPART && empreinteSources() !== EMPREINTE_DEPART) {
+  console.log('');
+  console.log('  ARRET. Les sources ont change pendant la mesure.');
+  console.log('  Les passes ne portent donc pas toutes sur le meme code.');
+  console.log('  Aucun chiffre n est rapporte. Relancer sur un arbre stable.');
+  console.log('');
+  ws.close(); nav.kill();
+  process.exit(3);
+}
+
 console.log('\n\n  CE QUE CA DIT, ET CE QUE CA NE DIT PAS');
 console.log('  ' + '-'.repeat(68));
 const part = 100 * R.meilleur / P.meilleur;
@@ -304,6 +353,9 @@ console.log('');
 /* Deux lectures, et le banc ne choisit pas a la place du lecteur. Un seuil
    unique du genre « >= 55 » serait un nombre invente, exactement ce que la
    methode interdit d ecrire sans mesure. */
+console.log(`  Tous les chiffres ci-dessous sont la MEILLEURE de ${PASSES} passes.`);
+console.log('  Les recopier sans ce nombre les transforme en affirmations.');
+console.log('');
 console.log('  Lecture STRICTE — la definition of done demande 60 im/s :');
 console.log(R.meilleur >= 59.5
   ? `    tenue, a ${R.meilleur.toFixed(1)} im/s.`
