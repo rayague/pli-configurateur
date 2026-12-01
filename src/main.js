@@ -30,7 +30,8 @@
 
 import gsap from 'gsap';
 import { creerScene } from './scene.js';
-import { creerEtagere, COTES } from './module.js';
+import { creerEtagere } from './module.js';
+import { COTES } from './cotes.js';
 import { creerEtat, MODULES_MAX } from './config.js';
 
 const REDUIT = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -89,14 +90,28 @@ function dormirSiPlusRien() {
   }, 120);
 }
 
-export function demarrer(toile) {
+/**
+ * L'ÉTAT ARRIVE DE L'EXTÉRIEUR, ET C'EST UNE INVERSION DE SESSION B.
+ *
+ * Jusqu'ici la scène créait l'état elle-même. Tant qu'elle était seule à
+ * l'employer, ça tenait ; avec une interface qui doit fonctionner SANS elle,
+ * ça ne tient plus. Si la scène détenait l'état, alors l'interface d'un
+ * visiteur sans WebGL n'aurait aucun état du tout — ou il faudrait un second
+ * état, et deux états pour une configuration, ce sont deux vérités qui
+ * divergent au premier clic rapide.
+ *
+ * `src/page.js` crée donc l'état, le passe à l'interface, et le passe ici.
+ * LA SCÈNE S'Y ABONNE, ELLE NE LE DÉTIENT PAS.
+ *
+ * Le défaut reste pour que le banc d'essai et une sonde puissent encore
+ * démarrer la scène seule.
+ */
+export function demarrer(toile, etat = creerEtat()) {
   const vue = creerScene(toile);
   if (!vue) return null;                    /* pas de WebGL : repli ailleurs */
 
   const etagere = creerEtagere({ max: MODULES_MAX });
   vue.scene.add(etagere.groupe);
-
-  const etat = creerEtat();
 
   /* clé "colonne,rangée" → { c, r, pli, sortant } */
   const modules = new Map();

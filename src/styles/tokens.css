@@ -8,9 +8,12 @@
 
    LES VALEURS NE SONT PAS PROPOSÉES ICI, ELLES SONT REPRISES.
    Le brief et le code s'accordaient déjà sur les cinq couleurs. Les
-   réécrire « à neuf » les aurait fait diverger de `src/module.js` et
+   réécrire « à neuf » les aurait fait diverger de `src/cotes.js` et
    `src/scene.js`, qui tournent depuis septembre. Chaque jeton porte donc
-   l'endroit d'où il vient.
+   l'endroit d'où il vient — et `outils/contraste.mjs` compare désormais
+   chacun à la valeur que le code emploie réellement. Un commentaire qui dit
+   d'où vient une couleur n'est pas une autorité tant que personne ne le
+   vérifie.
 
    Tous les rapports ci-dessous sont MESURÉS (WCAG 2.1, sRGB) et recalculés
    par `outils/contraste.mjs`, qui sort en erreur si l'un diverge ou si un
@@ -27,9 +30,9 @@
      configurateurs, qui posent le produit sur du blanc, et c'est ce qui
      fait qu'on regarde l'objet et pas le fond. */
 
-  --atelier: #151719;   /* fond de la scène 3D — `ATELIER` dans scene.js:41  */
+  --atelier: #151719;   /* fond de la scène 3D — `ATELIER` dans scene.js     */
   --papier:  #F2F1ED;   /* fond de l'interface                              */
-  --acier:   #8A9196;   /* `TABLETTES.acier.couleur` dans module.js         */
+  --acier:   #8A9196;   /* `TABLETTES.acier.couleur` dans cotes.js          */
   --chene:   #C89B62;   /* `TABLETTES.chene.couleur` — sert aussi d'accent  */
   --pli:     #D8452F;   /* `ACIERS.rouge.couleur` — action et sélection     */
 

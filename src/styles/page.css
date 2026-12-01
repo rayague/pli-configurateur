@@ -1,0 +1,591 @@
+/* ===========================================================================
+   PLI — LA PAGE
+   Session B, 30 novembre 2026.
+
+   CONSTRUITE À 360 px D'ABORD. Toutes les règles de base valent pour le
+   téléphone ; les requêtes de média n'ÉLARGISSENT, elles ne réparent pas.
+   Deux seuils, et chacun répond à une mesure et non à un usage : 768, où la
+   prose et les trois annotations peuvent se mettre côte à côte sans tomber
+   sous 45 caractères par ligne, et 900, où la vue et le panneau tiennent
+   l'un à côté de l'autre en gardant 44 px de cible tactile.
+
+   AUCUNE VALEUR EN DUR. Toutes les couleurs, tous les espacements et toutes
+   les durées viennent de `tokens.css`. Les deux seules exceptions sont les
+   deux largeurs de requête de média ci-dessus — une requête de média ne peut
+   pas lire une variable CSS — et les finitions du dessin, qui viennent des
+   matériaux de `src/module.js` pour que la scène et l'élévation ne puissent
+   pas montrer deux couleurs du même acier. `outils/contraste.mjs` échoue sur
+   toute autre valeur hexadécimale trouvée ici.
+
+   RIEN N'EST MASQUÉ EN ATTENDANT UN SCRIPT. Chercher `display:none` dans ce
+   fichier ne donne que le lien d'évitement, révélé par le focus, et les
+   commandes propres à la 3D, qui n'existent dans le document que si un
+   contexte WebGL a répondu.
+   =========================================================================== */
+
+/* ── LES TROIS FACES ─────────────────────────────────────────────────────
+   `swap` et non `block` : un texte qui s'affiche tout de suite dans la
+   police de secours vaut mieux qu'un texte absent pendant trois secondes.
+   Les trois faces sont préchargées dans `index.html`, donc la substitution
+   ne se voit presque jamais — mais « presque » n'est pas « jamais », et le
+   choix doit être bon dans le cas qui reste. */
+
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('/polices/space-grotesk-600-700.woff2') format('woff2');
+  font-weight: 600 700;   /* l'axe, borné — voir POLICES.md */
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter Tight';
+  src: url('/polices/inter-tight-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Space Mono';
+  src: url('/polices/space-mono-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+
+/* ── LE SOCLE ───────────────────────────────────────────────────────────*/
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  /* Le défilement adouci est un mouvement : il ne s'impose pas à qui a
+     demandé qu'on lui en épargne. */
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+body {
+  margin: 0;
+  background: var(--papier);
+  color: var(--encre);
+  font-family: var(--f-corps);
+  font-size: var(--t-corps);
+  line-height: var(--i-corps);
+  /* L'interface compose des dimensions qui changent à chaque clic. Des
+     chiffres qui changent de largeur dansent. */
+  font-variant-numeric: tabular-nums;
+}
+
+h1, h2, h3 { margin: 0; font-family: var(--f-titre); }
+p, dl, ol, ul, figure { margin: 0; }
+ol { padding: 0; list-style: none; }
+img, svg, canvas { max-width: 100%; }
+
+a { color: inherit; }
+
+/* UN SEUL ANNEAU DE FOCUS, PARTOUT, ET IL EST VISIBLE SUR LES DEUX FONDS.
+   `outline-offset` positif, pour que l'anneau se pose sur le fond de la
+   section et non sur l'élément sélectionné — c'est ce qui garantit son
+   contraste quelle que soit la couleur de l'élément. */
+:focus-visible {
+  outline: 2px solid var(--pli-encre);
+  outline-offset: 2px;
+}
+.sombre :focus-visible { outline-color: var(--pli); }
+
+
+/* ── LES DEUX SURFACES ──────────────────────────────────────────────────
+   Le projet en a deux, et confondre leurs encres est la faute la plus
+   facile à commettre ici. Elles sont donc déclarées une fois, ensemble. */
+
+.clair  { background: var(--papier);  color: var(--encre); }
+.sombre { background: var(--atelier); color: var(--encre-claire); }
+
+.clair .aide, .clair .note, .clair .menu, .clair .coordonnees { color: var(--encre-douce); }
+.sombre .chapeau, .sombre .compte, .sombre .aide { color: var(--encre-claire-douce); }
+
+
+/* ── LE LIEN D'ÉVITEMENT ────────────────────────────────────────────────*/
+
+.evitement {
+  position: absolute;
+  left: var(--gouttiere); top: var(--e-xs);
+  z-index: 10;
+  transform: translateY(-200%);
+  background: var(--encre); color: var(--papier);
+  font-family: var(--f-mesure); font-size: var(--t-etiquette);
+  letter-spacing: var(--chasse-etiquette); text-transform: uppercase;
+  padding: var(--e-s) var(--e-m);
+  border-radius: var(--rayon);
+  text-decoration: none;
+}
+.evitement:focus { transform: translateY(0); }
+
+
+/* ── LE BANDEAU ─────────────────────────────────────────────────────────*/
+
+.bandeau {
+  display: flex; flex-wrap: wrap; gap: var(--e-xs) var(--e-m);
+  align-items: baseline;
+  padding: var(--e-m) var(--gouttiere);
+  background: var(--atelier); color: var(--encre-claire);
+  border-bottom: 1px solid var(--trait-sombre);
+}
+.marque {
+  font-family: var(--f-titre); font-weight: var(--g-display);
+  font-size: 1.25rem; letter-spacing: 0.1em;
+}
+.marque-suite {
+  font-family: var(--f-mesure); font-size: var(--t-etiquette);
+  letter-spacing: var(--chasse-etiquette); text-transform: uppercase;
+  color: var(--encre-claire-douce);
+}
+
+
+/* ── LES SECTIONS ───────────────────────────────────────────────────────*/
+
+section {
+  padding: var(--e-section) var(--gouttiere);
+}
+
+h1 {
+  font-size: var(--t-display);
+  font-weight: var(--g-display);
+  line-height: var(--i-display);
+  letter-spacing: var(--chasse-display);
+  max-width: 22ch;
+}
+h2 {
+  font-size: var(--t-h2);
+  font-weight: var(--g-h2);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+h3 {
+  font-size: 1.05rem; font-weight: var(--g-h2); line-height: 1.2;
+}
+
+.chapeau, .entree, .prose p {
+  max-width: var(--mesure-ligne);
+}
+.chapeau { margin-top: var(--e-m); }
+.entree  { margin-top: var(--e-s); }
+
+.compte {
+  margin-top: var(--e-m);
+  font-family: var(--f-mesure);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  max-width: 46ch;
+}
+.compte b { font-weight: 400; color: var(--encre-claire); }
+
+.note {
+  margin-top: var(--e-m);
+  font-size: 0.86rem;
+  max-width: var(--mesure-ligne);
+}
+
+.avis {
+  margin-top: var(--e-m);
+  padding: var(--e-s) var(--e-m);
+  border-left: 3px solid var(--pli);
+  background: var(--trait);
+  max-width: var(--mesure-ligne);
+}
+
+
+/* ── LES BOUTONS ────────────────────────────────────────────────────────
+ *
+ * `--sur-pli` tient 3,86:1 sur `--pli` : au-dessus du 3:1 des composants,
+ * en dessous du 4,5:1 du texte courant. `tokens.css` en tire une règle —
+ * ce couple ne s'emploie QUE sur un libellé d'au moins 24 px, ou 18,66 px
+ * en gras.
+ *
+ * Le bouton fort est donc à 1,25 rem en graisse 700, soit 20 px gras, et
+ * c'est la raison de sa taille. Ce n'est pas une préférence de dessin :
+ * c'est la seule façon de poser du texte clair sur ce rouge.
+ */
+
+.bouton {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: var(--tactile);
+  padding: var(--e-s) var(--e-m);
+  font-family: var(--f-mesure);
+  font-size: 0.86rem;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  border: 1px solid var(--encre);
+  border-radius: var(--rayon);
+  background: transparent;
+  color: var(--encre);
+  cursor: pointer;
+}
+.sombre .bouton { border-color: var(--encre-claire); color: var(--encre-claire); }
+
+.bouton-fort {
+  background: var(--pli);
+  border-color: var(--pli);
+  color: var(--sur-pli);
+  font-size: 1.25rem;          /* 20 px */
+  font-weight: 700;            /* gras : voir le commentaire ci-dessus */
+  letter-spacing: 0.01em;
+  padding: var(--e-s) var(--e-l);
+}
+.sombre .bouton-fort { border-color: var(--pli); color: var(--sur-pli); }
+
+.appel { margin-top: var(--e-l); }
+
+
+/* ── L'ATELIER : LA VUE ET LE PANNEAU ───────────────────────────────────
+ *
+ * Sur téléphone, les trois blocs se suivent — le titre, la vue, le panneau —
+ * et LA VUE SE FIXE EN HAUT. Un configurateur où l'on ne voit pas l'objet
+ * pendant qu'on le modifie demande de se souvenir de ce qu'on vient de
+ * changer, ce qui est exactement le travail qu'il devrait faire.
+ *
+ * 42 vh : il reste 58 % de la hauteur pour les commandes, soit de quoi
+ * montrer un groupe entier sans défiler. Mesuré aux quatre largeurs par
+ * `outils/verifier.mjs`.
+ */
+
+.vue {
+  position: sticky; top: 0; z-index: 2;
+  height: 42vh; min-height: 200px;
+  padding: var(--e-s);
+  display: grid; place-items: center;
+  border-bottom: 2px solid var(--pli);
+  overflow: hidden;
+}
+
+/* `preserveAspectRatio` par défaut vaut « xMidYMid meet » : le dessin se met
+   à l'échelle pour tenir dans la boîte et s'y centre, sans déformation,
+   quelle que soit la forme de la boîte. */
+.dessin { width: 100%; height: 100%; }
+
+.d-cote {
+  fill: var(--encre-claire-douce);
+  stroke: var(--encre-claire-douce);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  font-family: var(--f-mesure);
+}
+.d-cote text { stroke: none; }
+
+/* LE TRAIT EST CE QUI REND LE NOIR VISIBLE.
+   `ACIERS.noir` sur `--atelier` vaut 1,1 contre 1 : l'aplat seul ne se voit
+   pas. Le trait, lui, tient 5,62:1 sur le fond, et `outils/contraste.mjs`
+   vérifie pour les six finitions qu'au moins l'un des deux passe 3:1. */
+.dessin .d-acier, .dessin .d-bois {
+  stroke: var(--acier);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* La toile 3D n'existe pas dans le document : `src/page.js` la crée si et
+   seulement si un contexte WebGL répond. Quand elle est là, elle couvre le
+   dessin — qui reste dans le document pour l'impression et pour les outils. */
+#scene {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+#scene.tenue { cursor: grabbing; }
+.vue[data-vue="3d"] .dessin { visibility: hidden; }
+
+/* L'aide et les trois distances, posées à l'exécution avec la toile. */
+.vue-pied {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: flex; flex-wrap: wrap; gap: var(--e-xs) var(--e-m);
+  align-items: center; justify-content: space-between;
+  padding: var(--e-xs) var(--e-s);
+  font-family: var(--f-mesure); font-size: var(--t-etiquette);
+  letter-spacing: 0.04em;
+  color: var(--encre-claire-douce);
+}
+.vue-pied .choix { gap: var(--e-xs); }
+.vue-pied .choix span { min-height: var(--tactile); font-size: var(--t-etiquette); }
+
+
+/* ── LES COMMANDES ──────────────────────────────────────────────────────*/
+
+.commandes {
+  margin-top: var(--e-l);
+  display: grid; gap: var(--e-l);
+}
+
+.groupe { border: 0; margin: 0; padding: 0; }
+
+.groupe legend {
+  padding: 0;
+  font-family: var(--f-mesure);
+  font-size: var(--t-etiquette);
+  letter-spacing: var(--chasse-etiquette);
+  text-transform: uppercase;
+}
+.clair .groupe legend { color: var(--encre); }
+
+.aide {
+  margin-top: var(--e-xs);
+  font-size: 0.86rem;
+  max-width: 44ch;
+}
+
+.choix {
+  margin-top: var(--e-s);
+  display: flex; flex-wrap: wrap; gap: var(--e-s);
+}
+.choix label { display: inline-flex; }
+
+/* LES CHAMPS SONT DE VRAIS BOUTONS RADIO, ET ILS NE SONT PAS CACHÉS À LA
+   NAVIGATION. `opacity:0` sur un champ laissé dans le flux garde le focus,
+   la tabulation, les flèches de groupe et la synthèse vocale ; c'est son
+   `<span>` qui porte l'apparence. Un `<div>` cliquable aurait demandé de
+   réimplémenter tout ça, et l'aurait moins bien fait. */
+.choix input[type="radio"] {
+  position: absolute;
+  width: 1px; height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.choix span {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: var(--tactile); min-height: var(--tactile);
+  padding: 0 var(--e-s);
+  font-family: var(--f-mesure); font-size: 0.86rem;
+  text-align: center;
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon);
+  background: var(--papier);
+  color: var(--encre);
+  cursor: pointer;
+}
+.choix-nombres span { padding: 0; }
+
+/* L'ÉTAT COCHÉ NE SE DIT PAS EN ROUGE SEUL, ET IL NE SE DIT PAS EN ROUGE DU
+   TOUT POUR LE TEXTE. `--sur-pli` sur `--pli` ne vaut que pour du grand
+   texte ; un libellé de 13,8 px n'en est pas. Le remplissage passe donc à
+   `--encre` — 15,90:1 — et le rouge reste comme MARQUE, en filet bas. Deux
+   variables porteuses, pas une. */
+.choix input:checked + span {
+  background: var(--encre);
+  color: var(--papier);
+  border-color: var(--encre);
+  box-shadow: inset 0 -3px 0 var(--pli);
+}
+.choix input:focus-visible + span {
+  outline: 2px solid var(--pli-encre);
+  outline-offset: 2px;
+}
+.sombre .choix span { background: transparent; border-color: var(--trait-sombre); color: var(--encre-claire); }
+.sombre .choix input:checked + span { background: var(--encre-claire); color: var(--encre); border-color: var(--encre-claire); }
+.sombre .choix input:focus-visible + span { outline-color: var(--pli); }
+
+
+/* ── LE RÉCAPITULATIF ───────────────────────────────────────────────────*/
+
+.recap {
+  margin-top: var(--e-l);
+  display: grid; gap: var(--e-s);
+  border-top: 1px solid var(--trait);
+  padding-top: var(--e-m);
+}
+.recap > div {
+  display: flex; flex-wrap: wrap; gap: var(--e-xs) var(--e-s);
+  align-items: baseline; justify-content: space-between;
+}
+.recap dt {
+  font-family: var(--f-mesure); font-size: var(--t-etiquette);
+  letter-spacing: var(--chasse-etiquette); text-transform: uppercase;
+  color: var(--encre-douce);
+}
+.recap dd {
+  margin: 0;
+  font-family: var(--f-mesure); font-size: 1rem;
+  text-align: right;
+}
+
+
+/* ── LE PARTAGE ─────────────────────────────────────────────────────────*/
+
+.partage { margin-top: var(--e-l); }
+
+.etiquette {
+  display: block;
+  font-family: var(--f-mesure); font-size: var(--t-etiquette);
+  letter-spacing: var(--chasse-etiquette); text-transform: uppercase;
+  color: var(--encre-douce);
+}
+
+.partage-rang {
+  margin-top: var(--e-s);
+  display: flex; flex-wrap: wrap; gap: var(--e-s);
+}
+.partage-rang input {
+  flex: 1 1 14rem; min-width: 0;
+  min-height: var(--tactile);
+  padding: 0 var(--e-s);
+  font-family: var(--f-mesure); font-size: 0.86rem;
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon);
+  background: var(--papier);
+  color: var(--encre);
+}
+.partage-rang input::placeholder { color: var(--encre-douce); opacity: 1; }
+
+.confirmation {
+  margin-top: var(--e-xs);
+  min-height: 1.4em;           /* la place est réservée : l'apparition du
+                                  message ne doit pas pousser le bouton */
+  font-family: var(--f-mesure); font-size: var(--t-etiquette);
+  letter-spacing: var(--chasse-etiquette); text-transform: uppercase;
+  color: var(--pli-encre);
+}
+
+.coordonnees {
+  margin-top: var(--e-l);
+  font-style: normal;
+  font-family: var(--f-mesure); font-size: 0.86rem;
+  line-height: 1.8;
+}
+
+
+/* ── 03 · LE PLI ────────────────────────────────────────────────────────*/
+
+.deux-colonnes { margin-top: var(--e-m); display: grid; gap: var(--e-l); }
+.prose { display: grid; gap: var(--e-m); }
+
+.coupe {
+  width: 100%; height: auto;
+  background: transparent;
+}
+.c-acier rect { fill: var(--encre-claire-douce); }
+.c-bois rect  { fill: var(--chene); }
+.c-trait {
+  fill: var(--encre-claire-douce);
+  stroke: var(--encre-claire-douce);
+  stroke-width: 1;
+  font-family: var(--f-mesure); font-size: 15px;
+}
+.c-trait text { stroke: none; }
+
+.annotations {
+  margin-top: var(--e-xl);
+  display: grid; gap: var(--e-l);
+}
+.annotations li {
+  display: grid; gap: var(--e-xs);
+  border-top: 1px solid var(--trait-sombre);
+  padding-top: var(--e-s);
+}
+.annotations .rang {
+  font-family: var(--f-mesure); font-size: var(--t-etiquette);
+  letter-spacing: var(--chasse-etiquette);
+  color: var(--pli);
+}
+.annotations p:last-child { color: var(--encre-claire-douce); max-width: 42ch; }
+
+
+/* ── 04 · LA SECTION NUE ────────────────────────────────────────────────
+   Une phrase, en grand, et le vide autour d'elle. Si quelque chose vient
+   s'y ajouter, c'est le signal d'arrêt — et c'est écrit dans la copy. */
+
+.nue { padding-block: calc(var(--e-section) * 1.6); }
+
+/* La section nue et le devis sont tous deux clairs et se suivent : sans
+   filet, on ne voit pas où l'une finit. `--trait` est décoratif et ne porte
+   aucune information — c'est le titre `Votre composition` qui dit qu'une
+   section commence. Rien n'est AJOUTÉ à la section nue : le filet appartient
+   à celle d'après. */
+.nue + .clair { border-top: 1px solid var(--trait); }
+.nue p {
+  font-family: var(--f-titre);
+  font-size: var(--t-display);
+  font-weight: var(--g-h2);
+  line-height: var(--i-display);
+  letter-spacing: var(--chasse-display);
+  max-width: 24ch;
+}
+
+
+/* ── LE PIED ────────────────────────────────────────────────────────────*/
+
+.pied {
+  padding: var(--e-l) var(--gouttiere);
+  border-top: 1px solid var(--trait);
+  display: grid; gap: var(--e-xs);
+  font-family: var(--f-mesure); font-size: var(--t-etiquette);
+  letter-spacing: 0.04em;
+}
+.pied .menu { color: var(--encre-douce); }
+
+
+/* ── 768 px : LA PROSE SE MET CÔTE À CÔTE ───────────────────────────────
+   Seuil choisi pour que deux colonnes de prose gardent au moins 45
+   caractères par ligne, pas parce que c'est la largeur d'une tablette. */
+
+@media (min-width: 768px) {
+  .deux-colonnes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--e-xl); align-items: start; }
+  .annotations { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-l); }
+  .commandes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-l) var(--e-xl); }
+  .recap { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-s) var(--e-xl); }
+}
+
+
+/* ── 900 px : LA VUE PASSE À CÔTÉ DU PANNEAU ────────────────────────────
+ *
+ * Le même document, la même vue, le même panneau : seule la grille change.
+ * La vue occupe la colonne de gauche sur les deux rangées, ce qui lui donne
+ * un bloc conteneur plus haut qu'elle — condition pour que `position:
+ * sticky` ait de quoi s'accrocher.
+ */
+
+@media (min-width: 900px) {
+  .atelier {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .vue {
+    grid-column: 1; grid-row: 1 / span 2;
+    align-self: start;
+    height: 100vh; max-height: 100vh;
+    padding: var(--e-l);
+    border-bottom: 0;
+    border-right: 2px solid var(--pli);
+  }
+  #sommet   { grid-column: 2; grid-row: 1; }
+  /* Le panneau n'est plus la suite du sommet : c'est l'autre surface. Il
+     reprend donc sa propre marge haute, réduite — le titre n'a pas besoin
+     d'une section entière de respiration quand il suit un changement de
+     fond. */
+  #composer { grid-column: 2; grid-row: 2; padding-top: var(--e-l); }
+  .atelier section { padding-inline: var(--e-l); }
+  .commandes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1200px) {
+  section:not(.atelier section) > h2,
+  section:not(.atelier section) > .entree,
+  section:not(.atelier section) > .note { margin-inline: auto; }
+  #pli, #atelier, #devis, .pied { padding-inline: clamp(2rem, 8vw, 10rem); }
+}
+
+
+/* ── LE MOUVEMENT RÉDUIT ────────────────────────────────────────────────
+   On n'écourte pas, on enlève. Et c'est la dernière règle du fichier pour
+   qu'aucune déclaration plus loin ne la contredise. */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

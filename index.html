@@ -3,75 +3,288 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PLI — banc d'essai</title>
+<title>PLI — étagères en acier plié, composées à la demande</title>
+<meta name="description" content="Fabricant français de mobilier modulaire en acier plié et chêne massif. Composez votre étagère, tournez autour, partagez le lien de votre configuration.">
+<meta name="theme-color" content="#151719">
 
-<!-- BANC D'ESSAI, PAS LA PAGE.
+<!-- ===========================================================================
+     SESSION B — L'INTERFACE.
 
-     Fin de semaine 1 : une étagère générée, éclairée, qu'on peut tourner.
-     « Laide en interface, correcte en rendu » — le brief le dit, et c'est
-     volontaire. L'interface arrive en semaine 3 ; s'en occuper maintenant
-     serait décorer une scène dont on n'a pas encore prouvé qu'elle tient
-     soixante images par seconde. -->
+     CE FICHIER EST LE CONFIGURATEUR. La 3D n'en est qu'une vue.
 
-<style>
-  :root{
-    --atelier:#151719;
-    --papier:#F2F1ED;
-    --acier:#8A9196;
-    --chene:#C89B62;
-    --pli:#D8452F;
-  }
-  *{ box-sizing:border-box; }
-  html,body{ height:100%; }
-  body{
-    margin:0; background:var(--atelier); color:var(--papier);
-    font:14px/1.5 ui-monospace, 'Space Mono', monospace;
-    display:grid; grid-template-rows:1fr auto;
-  }
-  #scene{ display:block; width:100%; height:100%; touch-action:none; cursor:grab; outline:none; }
-  #scene.tenue{ cursor:grabbing; }
-  #scene:focus-visible{ outline:2px solid var(--pli); outline-offset:-2px; }
+     L'état vit dans les `<input type="radio">` et dans l'adresse de la page.
+     Le dessin ci-dessous est une élévation cotée en SVG, écrite ici pour la
+     configuration par défaut : elle s'affiche sans WebGL, et même sans
+     JavaScript. `outils/verifier.mjs` la recalcule depuis `src/dessin.js` et
+     refuse la page si elle a dérivé.
 
-  .banc{
-    background:var(--papier); color:#1E2124;
-    padding:14px 16px; display:flex; flex-wrap:wrap; gap:16px 26px; align-items:center;
-    border-top:2px solid var(--pli);
-  }
-  fieldset{ border:0; margin:0; padding:0; display:flex; gap:8px; align-items:center; }
-  legend{ display:contents; }
-  .etiquette{ font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:#5C6469; }
-  label{ cursor:pointer; }
-  input[type=radio]{ position:absolute; opacity:0; pointer-events:none; }
-  input[type=radio] + span{
-    display:inline-block; min-width:28px; text-align:center;
-    padding:4px 8px; border:1px solid #C9C6BE; border-radius:2px; background:#fff;
-  }
-  input[type=radio]:checked + span{ background:var(--pli); border-color:var(--pli); color:#fff; }
-  input[type=radio]:focus-visible + span{ outline:2px solid #1E2124; outline-offset:2px; }
+     RIEN N'EST CACHÉ EN CSS EN ATTENDANT UN SCRIPT. La toile 3D, l'aide à la
+     rotation et les trois distances n'existent pas dans ce document : elles
+     sont créées à l'exécution, quand et seulement quand un contexte WebGL
+     répond. Une page dont le CSS masque ce que le script doit révéler est une
+     page vide pour qui n'exécute pas le script.
 
-  .mesures{ margin-left:auto; display:flex; gap:20px; font-variant-numeric:tabular-nums; }
-  .mesures b{ font-weight:400; color:#5C6469; font-size:11px; letter-spacing:.1em; text-transform:uppercase; display:block; }
-  .sans-webgl{ padding:40px; color:var(--papier); }
-</style>
+     TOUT NOMBRE PORTE UN `data-pli` ET UNE AUTORITÉ QUI LE RECALCULE. C'est
+     la règle qui a attrapé « 270 compositions » — le produit était faux, il
+     était écrit deux fois, et rien ne le vérifiait.
+     =========================================================================== -->
+
+<link rel="preload" href="/polices/space-grotesk-600-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/polices/inter-tight-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/polices/space-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+
+<link rel="stylesheet" href="/src/styles/tokens.css">
+<link rel="stylesheet" href="/src/styles/page.css">
 </head>
 <body>
 
-<canvas id="scene" tabindex="0" role="img"
-        aria-label="Étagère PLI en trois dimensions. Faites glisser horizontalement, ou utilisez les flèches gauche et droite, pour la faire tourner."></canvas>
+<a class="evitement" href="#composer">Aller au configurateur</a>
 
-<div class="banc">
-  <fieldset id="f-colonnes"><legend class="etiquette">Colonnes</legend></fieldset>
-  <fieldset id="f-rangees"><legend class="etiquette">Rangées</legend></fieldset>
-  <fieldset id="f-acier"><legend class="etiquette">Acier</legend></fieldset>
-  <fieldset id="f-tablette"><legend class="etiquette">Tablettes</legend></fieldset>
+<header class="bandeau">
+  <p class="marque">PLI</p>
+  <p class="marque-suite">acier plié &#183; Franche-Comté</p>
+</header>
 
-  <div class="mesures">
-    <div><b>Dimensions</b><span id="m-dim">—</span></div>
-    <div><b>Modules</b><span id="m-mod">—</span></div>
-    <div><b>Appels</b><span id="m-app">—</span></div>
+
+<div class="atelier">
+
+  <!-- ── 01 · LE SOMMET ────────────────────────────────────────────────── -->
+  <section id="sommet" class="sombre" aria-labelledby="t-sommet">
+    <h1 id="t-sommet">On voit ce qu&#8217;on plie.</h1>
+
+    <p class="chapeau">
+      PLI fabrique des étagères en acier plié et chêne massif, dans un atelier
+      de Franche-Comté. Pas de revendeur, pas de stock&#160;: chaque meuble est
+      plié à la commande.
+    </p>
+
+    <p class="appel"><a class="bouton bouton-fort" href="#composer">Composer la vôtre</a></p>
+
+    <p class="compte">
+      De une à cinq colonnes, de deux à six rangées, trois aciers, trois
+      essences. <b data-pli="compositions">225</b> compositions.
+    </p>
+  </section>
+
+
+  <!-- ── LA VUE ───────────────────────────────────────────────────────────
+       Une seule vue de l'objet pour toute la page. Le SVG est le dessin qui
+       existe toujours ; la toile 3D, quand elle démarre, prend sa place. -->
+  <div class="vue sombre" id="vue">
+    <!--dessin--><svg class="dessin" viewBox="0 0 1000 1040" role="img" xmlns="http://www.w3.org/2000/svg"><title>Élévation cotée : 3 colonnes sur 4 rangées, acier noir, tablettes chêne.</title><style>.d-acier{fill:#1E2124}.d-bois{fill:#C89B62;stroke:none}</style><rect class="d-acier" x="58.71" y="926.22" width="756.58" height="3.78"/><rect class="d-acier" x="56.82" y="704.92" width="3.78" height="223.19"/><rect class="d-acier" x="309.01" y="704.92" width="3.78" height="223.19"/><rect class="d-acier" x="561.2" y="704.92" width="3.78" height="223.19"/><rect class="d-acier" x="813.4" y="704.92" width="3.78" height="223.19"/><rect class="d-bois" x="62.49" y="914.87" width="244.63" height="11.35"/><rect class="d-bois" x="314.69" y="914.87" width="244.63" height="11.35"/><rect class="d-bois" x="566.88" y="914.87" width="244.63" height="11.35"/><rect class="d-acier" x="58.71" y="699.24" width="756.58" height="3.78"/><rect class="d-acier" x="56.82" y="477.95" width="3.78" height="223.19"/><rect class="d-acier" x="309.01" y="477.95" width="3.78" height="223.19"/><rect class="d-acier" x="561.2" y="477.95" width="3.78" height="223.19"/><rect class="d-acier" x="813.4" y="477.95" width="3.78" height="223.19"/><rect class="d-bois" x="62.49" y="687.9" width="244.63" height="11.35"/><rect class="d-bois" x="314.69" y="687.9" width="244.63" height="11.35"/><rect class="d-bois" x="566.88" y="687.9" width="244.63" height="11.35"/><rect class="d-acier" x="58.71" y="472.27" width="756.58" height="3.78"/><rect class="d-acier" x="56.82" y="250.97" width="3.78" height="223.19"/><rect class="d-acier" x="309.01" y="250.97" width="3.78" height="223.19"/><rect class="d-acier" x="561.2" y="250.97" width="3.78" height="223.19"/><rect class="d-acier" x="813.4" y="250.97" width="3.78" height="223.19"/><rect class="d-bois" x="62.49" y="460.92" width="244.63" height="11.35"/><rect class="d-bois" x="314.69" y="460.92" width="244.63" height="11.35"/><rect class="d-bois" x="566.88" y="460.92" width="244.63" height="11.35"/><rect class="d-acier" x="58.71" y="245.3" width="756.58" height="3.78"/><rect class="d-acier" x="56.82" y="24" width="3.78" height="223.19"/><rect class="d-acier" x="309.01" y="24" width="3.78" height="223.19"/><rect class="d-acier" x="561.2" y="24" width="3.78" height="223.19"/><rect class="d-acier" x="813.4" y="24" width="3.78" height="223.19"/><rect class="d-bois" x="62.49" y="233.95" width="244.63" height="11.35"/><rect class="d-bois" x="314.69" y="233.95" width="244.63" height="11.35"/><rect class="d-bois" x="566.88" y="233.95" width="244.63" height="11.35"/><g class="d-cote" font-size="30"><path d="M58.71 974H815.29M58.71 967v14M815.29 967v14"/><text x="437" y="958" text-anchor="middle">1 200</text><path d="M865.18 23.05V930.95M858.18 23.05h14M858.18 930.95h14"/><text x="881.18" y="477" dominant-baseline="middle">1 440</text></g></svg><!--/dessin-->
   </div>
+
+
+  <!-- ── 02 · LE CONFIGURATEUR ─────────────────────────────────────────── -->
+  <section id="composer" class="clair" aria-labelledby="t-composer">
+    <h2 id="t-composer">Composez</h2>
+
+    <p class="entree">
+      Chaque changement est immédiat. Il n&#8217;y a pas de bouton
+      «&#160;appliquer&#160;», pas de chargement, et rien ne bouge tant que
+      vous n&#8217;agissez pas.
+    </p>
+
+    <noscript>
+      <p class="avis">
+        JavaScript est désactivé. Le dessin ci-dessus et le récapitulatif
+        ci-dessous montrent la composition par défaut&#160;: trois colonnes,
+        quatre rangées, acier noir, tablettes en chêne. Les commandes
+        n&#8217;ont pas d&#8217;effet, et le lien de partage ne peut pas être
+        composé. Tout le reste de cette page se lit normalement.
+      </p>
+    </noscript>
+
+    <!-- Pas d'`action` ni de `method` : ce formulaire ne se soumet jamais.
+         Avec plusieurs champs et aucun bouton de soumission, la touche Entrée
+         ne déclenche pas de soumission implicite — et `src/interface.js` la
+         refuse en plus, pour que ce soit vrai et pas seulement probable. -->
+    <form id="commandes" class="commandes">
+
+      <fieldset class="groupe">
+        <legend>Colonnes</legend>
+        <p class="aide" id="a-colonnes">De 1 à 5. Chaque colonne ajoute 40&#160;cm de largeur.</p>
+        <div class="choix choix-nombres">
+          <label><input type="radio" name="colonnes" value="1" aria-describedby="a-colonnes"><span>1</span></label>
+          <label><input type="radio" name="colonnes" value="2" aria-describedby="a-colonnes"><span>2</span></label>
+          <label><input type="radio" name="colonnes" value="3" checked aria-describedby="a-colonnes"><span>3</span></label>
+          <label><input type="radio" name="colonnes" value="4" aria-describedby="a-colonnes"><span>4</span></label>
+          <label><input type="radio" name="colonnes" value="5" aria-describedby="a-colonnes"><span>5</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="groupe">
+        <legend>Rangées</legend>
+        <p class="aide" id="a-rangees">De 2 à 6. Chaque rangée ajoute 36&#160;cm de hauteur.</p>
+        <div class="choix choix-nombres">
+          <label><input type="radio" name="rangees" value="2" aria-describedby="a-rangees"><span>2</span></label>
+          <label><input type="radio" name="rangees" value="3" aria-describedby="a-rangees"><span>3</span></label>
+          <label><input type="radio" name="rangees" value="4" checked aria-describedby="a-rangees"><span>4</span></label>
+          <label><input type="radio" name="rangees" value="5" aria-describedby="a-rangees"><span>5</span></label>
+          <label><input type="radio" name="rangees" value="6" aria-describedby="a-rangees"><span>6</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="groupe">
+        <legend>Acier</legend>
+        <p class="aide" id="a-acier">Thermolaqué mat. Le rouge est celui des repères d&#8217;atelier.</p>
+        <div class="choix">
+          <label><input type="radio" name="acier" value="noir" checked aria-describedby="a-acier"><span>Noir</span></label>
+          <label><input type="radio" name="acier" value="casse" aria-describedby="a-acier"><span>Blanc cassé</span></label>
+          <label><input type="radio" name="acier" value="rouge" aria-describedby="a-acier"><span>Rouge de repérage</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="groupe">
+        <legend>Tablettes</legend>
+        <p class="aide" id="a-tablette">Bois massif 18&#160;mm, ou tôle pliée comme la structure.</p>
+        <div class="choix">
+          <label><input type="radio" name="tablette" value="chene" checked aria-describedby="a-tablette"><span>Chêne</span></label>
+          <label><input type="radio" name="tablette" value="frene" aria-describedby="a-tablette"><span>Frêne</span></label>
+          <label><input type="radio" name="tablette" value="acier" aria-describedby="a-tablette"><span>Acier</span></label>
+        </div>
+      </fieldset>
+
+    </form>
+
+    <!-- LE RÉCAPITULATIF. C'est la configuration en texte, et c'est elle qui
+         part dans le devis. Elle existe même si la 3D ne démarre pas. -->
+    <dl class="recap" aria-live="polite">
+      <div><dt>Dimensions</dt><dd data-pli="dim">1&#160;200 &#215; 1&#160;440 &#215; 280 mm</dd></div>
+      <div><dt>Modules</dt><dd data-pli="modules">12</dd></div>
+      <div><dt>Acier</dt><dd data-pli="acier">Noir</dd></div>
+      <div><dt>Tablettes</dt><dd data-pli="tablette">Chêne</dd></div>
+    </dl>
+
+    <p class="note">Profondeur fixe&#160;: 280&#160;mm. C&#8217;est la largeur de la tôle avant pliage.</p>
+  </section>
+
 </div>
 
-<script type="module" src="/src/banc.js"></script>
+
+<!-- ── 03 · LE PLI ────────────────────────────────────────────────────── -->
+<section id="pli" class="sombre" aria-labelledby="t-pli">
+  <h2 id="t-pli">Ni coupé, ni soudé</h2>
+
+  <div class="deux-colonnes">
+    <div class="prose">
+      <p>
+        L&#8217;acier plié est un procédé où la matière n&#8217;est pas
+        assemblée&#160;: elle est repliée sur elle-même. Une seule tôle part à
+        plat, passe sous la presse, et ressort portante. La forme naît
+        d&#8217;un geste, pas d&#8217;un montage.
+      </p>
+      <p>
+        C&#8217;est aussi pour ça qu&#8217;un module n&#8217;a pas de vis
+        apparente&#160;: il n&#8217;y a rien à visser. Les flancs sont la
+        tôle, pliée deux fois.
+      </p>
+    </div>
+
+    <!-- La coupe d'un module. Statique : c'est un schéma de principe, pas
+         une vue de la configuration. Le pli animé arrive en session C. -->
+    <svg class="coupe" viewBox="0 0 440 240" role="img" aria-labelledby="t-coupe">
+      <title id="t-coupe">Coupe d&#8217;un module&#160;: une tôle partie à plat, repliée deux fois à 90 degrés, tablette insérée entre les deux flancs.</title>
+      <g class="c-trait">
+        <path d="M30 56h160"/>
+        <path d="M30 50v12M190 50v12"/>
+        <text x="110" y="40" text-anchor="middle">à plat</text>
+        <path d="M250 56h160"/>
+        <path d="M250 50v12M410 50v12"/>
+        <text x="330" y="40" text-anchor="middle">plié</text>
+      </g>
+      <g class="c-acier">
+        <rect x="30" y="140" width="160" height="10"/>
+        <rect x="250" y="190" width="120" height="10"/>
+        <rect x="250" y="130" width="10" height="60"/>
+        <rect x="360" y="130" width="10" height="60"/>
+      </g>
+      <g class="c-bois">
+        <rect x="260" y="168" width="100" height="22"/>
+      </g>
+      <g class="c-trait">
+        <path d="M250 130v-14M370 130v-14"/>
+        <text x="310" y="108" text-anchor="middle">les deux plis</text>
+      </g>
+    </svg>
+  </div>
+
+  <ol class="annotations">
+    <li>
+      <p class="rang">1</p>
+      <h3>La tôle</h3>
+      <p>Acier de 4&#160;mm, découpé à plat. Une seule pièce par module.</p>
+    </li>
+    <li>
+      <p class="rang">2</p>
+      <h3>Le pli</h3>
+      <p>Deux plis à 90&#176;. La ligne de pli est l&#8217;axe autour duquel la pièce tourne — dans l&#8217;atelier comme dans cette page.</p>
+    </li>
+    <li>
+      <p class="rang">3</p>
+      <h3>La fixation</h3>
+      <p>La tablette vient en retrait de l&#8217;épaisseur des flancs. On voit l&#8217;arête d&#8217;acier de chaque côté du bois&#160;: c&#8217;est ce qui dit «&#160;inséré&#160;» plutôt que «&#160;posé&#160;».</p>
+    </li>
+  </ol>
+</section>
+
+
+<!-- ── 04 · L'ATELIER — la section nue ────────────────────────────────── -->
+<section id="atelier" class="clair nue">
+  <p>
+    Chaque étagère est pliée à la commande.<br>
+    Il n&#8217;y a pas de stock.
+  </p>
+</section>
+
+
+<!-- ── 05 · DEMANDER UN DEVIS ─────────────────────────────────────────── -->
+<section id="devis" class="clair" aria-labelledby="t-devis">
+  <h2 id="t-devis">Votre composition</h2>
+
+  <p class="entree">
+    Le lien ci-dessous contient votre configuration. Envoyez-le, mettez-le en
+    favori, rouvrez-le demain&#160;: vous retrouverez exactement cette étagère.
+  </p>
+
+  <dl class="recap" aria-live="polite">
+    <div><dt>Dimensions</dt><dd data-pli="dim">1&#160;200 &#215; 1&#160;440 &#215; 280 mm</dd></div>
+    <div><dt>Modules</dt><dd data-pli="modules">12</dd></div>
+    <div><dt>Acier</dt><dd data-pli="acier">Noir</dd></div>
+    <div><dt>Tablettes</dt><dd data-pli="tablette">Chêne</dd></div>
+  </dl>
+
+  <div class="partage">
+    <label class="etiquette" for="lien">Le lien de votre composition</label>
+    <div class="partage-rang">
+      <input id="lien" type="text" readonly spellcheck="false"
+             data-pli="lien" value="" placeholder="Composé par la page">
+      <button type="button" id="copier" class="bouton">Copier le lien</button>
+    </div>
+    <p class="confirmation" id="confirmation" role="status"></p>
+  </div>
+
+  <p class="appel">
+    <a class="bouton bouton-fort" id="devis-lien" href="mailto:atelier@pli-mobilier.fr">Demander un devis</a>
+  </p>
+
+  <p class="note">
+    Nous répondons sous deux jours ouvrés, avec le prix de votre composition et
+    le délai de fabrication.
+  </p>
+
+  <address class="coordonnees">
+    <a href="mailto:atelier@pli-mobilier.fr">atelier@pli-mobilier.fr</a><br>
+    Franche-Comté — visite sur rendez-vous
+  </address>
+</section>
+
+
+<footer class="pied clair">
+  <p>PLI &#183; mobilier modulaire en acier plié</p>
+  <p class="menu">Space Grotesk, Inter Tight et Space Mono, sous licence SIL Open Font.</p>
+</footer>
+
+<script type="module" src="/src/page.js"></script>
 </body>
 </html>

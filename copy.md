@@ -48,10 +48,15 @@ surimpression sur la scène.*
 
 **Ligne discrète sous le bouton**
 
-> Cinq colonnes, six rangées, trois aciers, trois essences. 270 compositions.
+> De une à cinq colonnes, de deux à six rangées, trois aciers, trois
+> essences. 225 compositions.
 
-*Le nombre 270 est le produit des bornes déclarées dans `src/config.js` —
-5 × 6 × 3 × 3. Il se recalcule, il ne se recopie pas.*
+*Le nombre 225 est le produit des bornes déclarées dans `src/config.js` —
+5 choix de colonnes × 5 de rangées × 3 aciers × 3 essences. La session A y
+avait écrit 270, en reprenant `5 × 6`, qui est la bonne factorisation du
+plafond de modules et non des compositions — rangées va de 2 à 6. Il est
+maintenant porté par un `data-pli` et recalculé par `outils/verifier.mjs` :
+il se recalcule pour de bon, au lieu de l'annoncer.*
 
 ---
 

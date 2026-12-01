@@ -46,43 +46,20 @@ import {
   Matrix4, Vector3, Quaternion, Euler, DynamicDrawUsage, Group
 } from 'three';
 
-/* ── les cotes, en mètres ────────────────────────────────────────────────
-   Ce sont des dimensions de meuble réel, pas des unités arbitraires : la
-   caméra, les lumières et les ombres se règlent une fois pour toutes si
-   l'échelle est vraie.                                                    */
+/* ── les nombres et les matières ────────────────────────────────────
+   Les cotes, les finitions et les dimensions annoncées vivent désormais dans
+   `cotes.js`, qui n'importe RIEN. Elles étaient ici, et c'était cohérent tant
+   que la scène était seule à les lire — mais l'interface, l'élévation SVG et
+   la validation de l'URL en ont besoin sans avoir affaire à Three.js, et
+   les importer d'ici tirait le moteur 3D entier dans le morceau d'entrée.
+   Le relevé du build qui l'a montré est en tête de `cotes.js`.
 
-export const COTES = {
-  largeur:   0.40,   /* largeur d'une case                                 */
-  hauteur:   0.36,   /* hauteur d'une case, flanc compris                  */
-  profond:   0.28,   /* profondeur du meuble                               */
-  tole:      0.006,  /* épaisseur de la tôle. 4 mm réels, 6 pour la lire   */
-  tablette:  0.018   /* chêne massif, 18 mm                                */
-};
+   Ce fichier ne les RÉ-EXPORTE PAS : un seul chemin d'importation pour une
+   seule donnée. Voir GEOMETRIE.md.                                       */
 
-/* Le flanc monte jusqu'au haut de la case, moins l'épaisseur de la base. */
-const HAUT_FLANC = COTES.hauteur - COTES.tole;
-
-/* La tablette est en retrait de l'épaisseur des flancs : on voit l'arête
-   d'acier de chaque côté du bois. C'est ce détail qui dit « inséré » plutôt
-   que « posé ». */
-const LARG_TABLETTE = COTES.largeur - 2 * COTES.tole;
-
-
-/* ── les finitions ───────────────────────────────────────────────────────
-   L'acier thermolaqué est MAT. Une rugosité basse donnerait du chrome, et
-   du chrome sur du mobilier français en acier plié, ça sonne faux.        */
-
-export const ACIERS = {
-  noir:   { nom: 'Noir',        couleur: 0x1E2124, rugosite: 0.68, metal: 0.18 },
-  casse:  { nom: 'Blanc cassé', couleur: 0xE4E2DC, rugosite: 0.72, metal: 0.10 },
-  rouge:  { nom: 'Rouge de repérage', couleur: 0xD8452F, rugosite: 0.66, metal: 0.14 }
-};
-
-export const TABLETTES = {
-  chene:  { nom: 'Chêne',  couleur: 0xC89B62, rugosite: 0.76, metal: 0.0 },
-  frene:  { nom: 'Frêne',  couleur: 0xDCC9A6, rugosite: 0.78, metal: 0.0 },
-  acier:  { nom: 'Acier',  couleur: 0x8A9196, rugosite: 0.62, metal: 0.30 }
-};
+import {
+  COTES, HAUT_FLANC, LARG_TABLETTE, ACIERS, TABLETTES, dimensions
+} from './cotes.js';
 
 
 /* ── les géométries, créées une seule fois ───────────────────────────────
@@ -208,13 +185,9 @@ export function creerEtagere({ max = 30 } = {}) {
       bois.color.setHex(t.couleur);  bois.roughness = t.rugosite;  bois.metalness = t.metal;
     },
 
-    dimensions(cfg) {
-      return {
-        largeur: Math.round(cfg.colonnes * COTES.largeur * 1000),
-        hauteur: Math.round(cfg.rangees * COTES.hauteur * 1000),
-        profond: Math.round(COTES.profond * 1000)
-      };
-    },
+    /* Délègue à la fonction du module : un seul calcul pour la scène, pour
+       l'interface et pour l'élévation. */
+    dimensions,
 
     liberer() {
       for (const m of Object.values(pieces)) { m.geometry.dispose(); m.dispose(); }

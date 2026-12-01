@@ -34,6 +34,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { ACIERS, TABLETTES, FOND } from '../src/cotes.js';
+import { traitNecessaire } from '../src/dessin.js';
+
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const CHEMIN = path.join(ICI, '..', 'src', 'styles', 'tokens.css');
 
@@ -155,6 +158,122 @@ if (orphelins.length) {
   dur += orphelins.length;
 } else {
   console.log('    aucun orphelin : chaque chiffre écrit correspond à une paire réelle.');
+}
+
+/* --- 4. le jeton dit d'où il vient. Est-ce vrai ? ------------------------ */
+/* `tokens.css` annonce en commentaire que trois de ses couleurs sont reprises
+   du code. C'était une promesse sans autorité : personne ne la vérifiait, et
+   une couleur de matériau pouvait bouger sans que le jeton suive. On compare
+   maintenant. */
+
+console.log('');
+console.log('  ' + '─'.repeat(70));
+console.log('  LES JETONS CONTRE LE CODE QU ILS CITENT');
+console.log('');
+
+const hx = (n) => '#' + n.toString(16).padStart(6, '0').toUpperCase();
+
+
+const REPRIS = [
+  ['acier',   hx(TABLETTES.acier.couleur), 'TABLETTES.acier.couleur · cotes.js'],
+  ['chene',   hx(TABLETTES.chene.couleur), 'TABLETTES.chene.couleur · cotes.js'],
+  ['pli',     hx(ACIERS.rouge.couleur),    'ACIERS.rouge.couleur · cotes.js'],
+  ['atelier', hx(FOND), 'FOND · cotes.js']
+];
+
+for (const [jeton, attendu, source] of REPRIS) {
+  if (!attendu) {
+    console.log(`    --${jeton.padEnd(10)} la source ${source} est introuvable`);
+    dur += 1; continue;
+  }
+  const a = couleur(jeton, 'repris du code');
+  const ok = a.toUpperCase() === attendu;
+  if (!ok) dur += 1;
+  console.log('    ' + ('--' + jeton).padEnd(14) + a + '   ' + (ok ? '=' : 'DIVERGE de')
+    + '   ' + attendu + '   ' + source);
+}
+
+/* --- 5. les six finitions se voient-elles sur la scène ? ----------------- */
+/* L'ÉLÉVATION SVG NE PEUT PAS COMPTER SUR LE REMPLISSAGE SEUL.
+   `ACIERS.noir` sur `--atelier` vaut 1,10:1 : un aplat invisible. Le dessin
+   pose donc un trait sur chaque pièce. La garantie n'est pas « le noir a un
+   trait » — c'est que pour CHACUNE des six finitions, au moins l'un des deux,
+   remplissage ou trait, tient le 3:1 des composants d'interface. */
+
+console.log('');
+console.log('  ' + '─'.repeat(70));
+console.log('  LES SIX FINITIONS SUR LA SCÈNE — remplissage OU trait');
+console.log('');
+
+/* La couleur du fond telle que le JETON la déclare — distincte de `FOND`,
+   qui est celle que le CODE emploie. La section précédente vient de
+   vérifier qu'elles sont égales ; les confondre ici ferait disparaitre ce
+   contrôle-là sans que personne ne s'en aperçoive. */
+const FONDH = couleur('atelier', 'fond de la scène');
+const TRAIT_DESSIN = couleur('acier', 'trait du dessin technique');
+const rTrait = rapport(TRAIT_DESSIN, FONDH);
+
+/* DEUX CALCULS INDÉPENDANTS QUI DOIVENT S'ACCORDER.
+   `src/dessin.js` décide tout seul, au moment de dessiner, s'il pose un
+   trait sur une pièce. Cet outil refait le calcul avec SA propre
+   implémentation de la formule WCAG et compare les deux verdicts. Un calcul
+   partagé ne peut pas se contredire — et donc ne peut pas se signaler
+   lui-même quand il est faux. */
+
+let desaccords = 0;
+
+for (const [famille, table] of [['acier', ACIERS], ['tablette', TABLETTES]]) {
+  for (const [cle, m] of Object.entries(table)) {
+    const f = hx(m.couleur);
+    const rf = rapport(f, FONDH);
+    const vu = Math.max(rf, rTrait) >= 3;
+    if (!vu) dur += 1;
+
+    const ici = rf < 3;                        /* ce que CET outil conclut   */
+    const laBas = traitNecessaire(m.couleur);  /* ce que le dessin applique  */
+    if (ici !== laBas) { desaccords += 1; dur += 1; }
+
+    console.log('    ' + (famille + ' ' + cle).padEnd(21) + f.padEnd(10)
+      + ('aplat ' + fr(rf) + ':1').padStart(16)
+      + '   ' + (laBas ? 'trait posé, ' + fr(rTrait) + ':1' : 'sans trait   ').padEnd(20)
+      + (vu ? (rf >= 3 ? 'vu par l’aplat' : 'vu par le trait') : 'INVISIBLE')
+      + (ici === laBas ? '' : '   DÉSACCORD avec dessin.js'));
+  }
+}
+
+console.log('');
+console.log(desaccords === 0
+  ? '    Les deux calculs — celui de dessin.js et celui-ci — concordent sur les six.'
+  : `    ${desaccords} désaccord(s) entre le trait posé et le trait nécessaire.`);
+
+/* --- 6. aucune couleur en dur dans la feuille de style ------------------- */
+/* `tokens.css` pose la règle : aucune valeur hexadécimale ailleurs. Elle
+   était écrite et pas tenue — c'est-à-dire un souhait. */
+
+console.log('');
+console.log('  ' + '─'.repeat(70));
+console.log('  LES COULEURS EN DUR DANS page.css');
+console.log('');
+
+const PAGE = path.join(ICI, '..', 'src', 'styles', 'page.css');
+if (!fs.existsSync(PAGE)) {
+  console.log('    page.css est absent.');
+  dur += 1;
+} else {
+  const feuille = fs.readFileSync(PAGE, 'utf8');
+  /* On retire les commentaires avant de chercher : un rapport cité dans une
+     explication n'est pas une couleur posée. */
+  const sansCommentaires = feuille.replace(/\/\*[\s\S]*?\*\//g, '');
+  const enDur = [...new Set([...sansCommentaires.matchAll(/#[0-9A-Fa-f]{3,8}\b/g)].map((m) => m[0]))];
+  if (enDur.length) {
+    console.log('    ' + enDur.length + ' valeur(s) : ' + enDur.join(', '));
+    console.log('    Toute couleur passe par un jeton. Les deux seules exceptions sont');
+    console.log('    les finitions du dessin, qui viennent de cotes.js et sont posées');
+    console.log('    par src/dessin.js, pas par la feuille de style.');
+    dur += enDur.length;
+  } else {
+    console.log('    aucune : toutes les couleurs de la page passent par un jeton.');
+  }
 }
 
 console.log('');

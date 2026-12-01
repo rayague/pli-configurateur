@@ -1,7 +1,7 @@
 # LA GÉOMÉTRIE DE PLI
 
 > Session A, livrable 4. **Ce document n'invente rien.** Les nombres et les
-> mécanismes qui suivent sont extraits de `src/module.js`, qui tourne depuis
+> mécanismes qui suivent sont extraits du code qui tourne depuis
 > septembre. Ils étaient justes et raisonnés ; ils n'étaient simplement nulle
 > part en dehors de commentaires.
 >
@@ -12,7 +12,7 @@
 
 ## 1. LES COTES
 
-`COTES`, dans `src/module.js`. **Ce sont des dimensions de meuble réel, pas
+`COTES`, dans `src/cotes.js`. **Ce sont des dimensions de meuble réel, pas
 des unités arbitraires** — et c'est la décision qui gouverne tout le reste :
 la caméra, les lumières et les ombres se règlent une fois pour toutes si
 l'échelle est vraie.
@@ -50,7 +50,7 @@ propos.** On voit l'arête d'acier de chaque côté du bois : c'est ce qui dit
 
 ## 2. LES DIMENSIONS DU MEUBLE
 
-Calculées, jamais écrites à la main — `module.js`, fonction `dimensions()` :
+Calculées, jamais écrites à la main — `cotes.js`, fonction `dimensions()` :
 
 ```
 largeur  = colonnes × 400 mm
@@ -71,8 +71,18 @@ Le maximum de 30 modules n'est pas un choix de cadrage : c'est
 modules du brief. Les deux coïncident parce que les bornes ont été posées
 pour ça.
 
-**270 compositions** = 5 × 6 × 3 × 3. Ce nombre se recalcule depuis
-`config.js` ; il ne se recopie pas.
+**225 compositions** = 5 choix de colonnes × 5 de rangées × 3 aciers × 3
+essences.
+
+> **Correction du 30 novembre.** La session A avait écrit **270**, soit
+> `5 × 6 × 3 × 3`. Ce produit est juste pour le PLAFOND DE MODULES, qui est
+> `max × max` ; il a été repris tel quel pour les compositions, qui demandent
+> le nombre de CHOIX. Rangées va **de 2 à 6** : cinq choix, pas six. Une
+> cause d'emprunt, dans un projet qui a la règle écrite — et aucun outil ne
+> recalculait ce nombre, alors que la phrase disait qu'il se recalculait.
+>
+> Il est désormais écrit dans `index.html` avec un `data-pli`, et
+> `outils/verifier.mjs` le recalcule depuis `config.js` à chaque contrôle.
 
 ---
 

@@ -34,7 +34,7 @@
  * ============================================================================
  */
 
-import { ACIERS, TABLETTES } from './module.js';
+import { ACIERS, TABLETTES } from './cotes.js';
 
 export const BORNES = {
   colonnes: { min: 1, max: 5, defaut: 3 },

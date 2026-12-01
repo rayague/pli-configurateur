@@ -38,7 +38,9 @@ import {
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
-export const ATELIER = 0x151719;
+/* Le fond vient de `cotes.js` : un seul fichier fait foi, et l'élévation
+   SVG a besoin de la même valeur sans pouvoir importer celui-ci. */
+import { FOND } from './cotes.js';
 
 /* Trois distances, pas de zoom libre. Un configurateur où l'on peut se
    perdre dans l'espace est un configurateur où l'on se perd. */
@@ -111,7 +113,7 @@ export function creerScene(toile) {
   rendu.shadowMap.type = 2;           /* PCFSoftShadowMap : arêtes douces  */
 
   const scene = new Scene();
-  scene.background = new Color(ATELIER);
+  scene.background = new Color(FOND);
 
   /* ── la caméra ─────────────────────────────────────────────────────────*/
 
